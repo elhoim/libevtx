@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <system_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -33,6 +34,7 @@
 #include "evtx_test_memory.h"
 #include "evtx_test_unused.h"
 
+#include "../evtxtools/evtxtools_libcdirectory.h"
 #include "../evtxtools/path_handle.h"
 
 /* Tests the path_handle_initialize function
@@ -311,6 +313,116 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the argument checks of the path_handle_get_directory_entry_name_by_name_no_case function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_path_handle_entry_name_argument_errors(
+     void )
+{
+	system_character_t entry_name[ 2 ] = { 'a', 0 };
+
+	libcerror_error_t *error           = NULL;
+	path_handle_t *path_handle         = NULL;
+	int result                         = 0;
+
+	result = path_handle_initialize(
+	          &path_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = path_handle_get_directory_entry_name_by_name_no_case(
+	          path_handle,
+	          _SYSTEM_STRING( "." ),
+	          (size_t) SSIZE_MAX + 1,
+	          entry_name,
+	          2,
+	          LIBCDIRECTORY_ENTRY_TYPE_FILE,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = path_handle_get_directory_entry_name_by_name_no_case(
+	          path_handle,
+	          _SYSTEM_STRING( "." ),
+	          1,
+	          NULL,
+	          2,
+	          LIBCDIRECTORY_ENTRY_TYPE_FILE,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = path_handle_get_directory_entry_name_by_name_no_case(
+	          path_handle,
+	          _SYSTEM_STRING( "." ),
+	          1,
+	          entry_name,
+	          (size_t) SSIZE_MAX + 1,
+	          LIBCDIRECTORY_ENTRY_TYPE_FILE,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = path_handle_free(
+	          &path_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( path_handle != NULL )
+	{
+		path_handle_free(
+		 &path_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -337,6 +449,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "path_handle_get_directory_entry_name_by_name_no_case",
 	 evtx_test_tools_path_handle_get_directory_entry_name_by_name_no_case );
+
+	EVTX_TEST_RUN(
+	 "path_handle_entry_name_argument_errors",
+	 evtx_test_tools_path_handle_entry_name_argument_errors );
 
 	return( EXIT_SUCCESS );
 

@@ -4499,6 +4499,251 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the record functions with missing record values and failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_error_cases(
+     void )
+{
+	evtx_test_failing_io_handle_t failing_io_handle;
+
+	libbfio_handle_t *file_io_handle       = NULL;
+	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	libevtx_record_t *record               = NULL;
+	libevtx_record_values_t *record_values = NULL;
+	uint64_t identifier                    = 0;
+	off64_t offset                         = 0;
+	int result                             = 0;
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+	int test_number                        = 0;
+	int triggered                          = 0;
+#endif
+
+	memory_set(
+	 &failing_io_handle,
+	 0,
+	 sizeof( evtx_test_failing_io_handle_t ) );
+
+	result = evtx_test_failing_file_io_handle_initialize(
+	          &file_io_handle,
+	          &failing_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_initialize(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	/* Test initialize of a record with a managed file IO handle and failing malloc
+	 */
+	do
+	{
+		evtx_test_malloc_attempts_before_fail = test_number++;
+
+		result = libevtx_record_initialize(
+		          &record,
+		          io_handle,
+		          file_io_handle,
+		          record_values,
+		          LIBEVTX_RECORD_FLAG_MANAGED_FILE_IO_HANDLE,
+		          &error );
+
+		triggered                             = ( evtx_test_malloc_attempts_before_fail == -1 );
+		evtx_test_malloc_attempts_before_fail = -1;
+
+		if( triggered != 0 )
+		{
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_IS_NULL(
+			 "record",
+			 record );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	while( triggered != 0 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_free(
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+	result = libevtx_record_initialize(
+	          &record,
+	          io_handle,
+	          file_io_handle,
+	          record_values,
+	          LIBEVTX_RECORD_FLAG_MANAGED_FILE_IO_HANDLE,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test missing record values
+	 */
+	( (libevtx_internal_record_t *) record )->record_values = NULL;
+
+	result = libevtx_record_get_offset(
+	          record,
+	          &offset,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libevtx_record_get_identifier(
+	          record,
+	          &identifier,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (int64_t) 0 );
+
+	EVTX_TEST_ASSERT_EQUAL_UINT64(
+	 "identifier",
+	 identifier,
+	 (uint64_t) 0 );
+
+	( (libevtx_internal_record_t *) record )->record_values = record_values;
+
+	result = libevtx_record_free(
+	          &record,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_free(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record != NULL )
+	{
+		libevtx_record_free(
+		 &record,
+		 NULL );
+	}
+	if( record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &record_values,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
 /* The main program
@@ -4760,6 +5005,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "libevtx_record_parse_data_with_template_definition",
 	 evtx_test_record_parse_data_with_template_definition );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_error_cases",
+	 evtx_test_record_error_cases );
 
 	/* Clean up
 	 */

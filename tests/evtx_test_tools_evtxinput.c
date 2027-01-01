@@ -458,6 +458,48 @@ on_error:
 	return( 0 );
 }
 
+/* Tests determining the event log type of a filename with a directory
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_evtxinput_determine_event_log_type_from_path(
+     void )
+{
+	libcerror_error_t *error           = NULL;
+	int event_log_type                 = 0;
+	int result                         = 0;
+
+#if defined( WINAPI )
+	const system_character_t *filename = _SYSTEM_STRING( "directory\\Security.evtx" );
+#else
+	const system_character_t *filename = _SYSTEM_STRING( "directory/Security.evtx" );
+#endif
+
+	result = evtxinput_determine_event_log_type_from_filename(
+	          filename,
+	          &event_log_type,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "event_log_type",
+	 event_log_type,
+	 EVTXTOOLS_EVENT_LOG_TYPE_SECURITY );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -480,6 +522,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "evtxinput_determine_event_log_type_from_filename",
 	 evtx_test_tools_evtxinput_determine_event_log_type_from_filename );
+
+	EVTX_TEST_RUN(
+	 "evtxinput_determine_event_log_type_from_path",
+	 evtx_test_tools_evtxinput_determine_event_log_type_from_path );
 
 	return( EXIT_SUCCESS );
 

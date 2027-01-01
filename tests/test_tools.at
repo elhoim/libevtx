@@ -539,3 +539,236 @@ RUN_TEST_EVTXTOOL_ONLY_STATUS(
   [-c invalid-codepage],
   [1],
   test_inputs_evtxinfo)
+
+dnl The following groups do not need test inputs, they run on an EVTX file that
+dnl consists of a file header without chunks, therefore they are not skipped by
+dnl SKIP_TOOLS_END_TO_END_TESTS
+AT_SETUP([evtxinfo with generated input])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [(printf 'ElfFile\000'; dd if=/dev/zero bs=1 count=4088) > generated.evtx],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo generated.evtx],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "Number of records.*: 0" stdout && grep "Number of recovered records.*: 0" stdout && grep "Is corrupted" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo -h],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "Usage: evtxinfo" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo -V],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "Copyright" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo -v -c windows-1251 generated.evtx],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo -Z generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Invalid argument" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Missing source file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxinfo missing.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Unable to open source file" stderr],
+  [0],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([evtxexport with generated input])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [(printf 'ElfFile\000'; dd if=/dev/zero bs=1 count=4088) > generated.evtx],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport generated.evtx],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "No records to export" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -h],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "Usage: evtxexport" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -V],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep "Copyright" stdout],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -c windows-1251 -f xml -l export.log -L 1033 -m all -p . -t system -T -v generated.evtx],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CHECK(
+  [test -f export.log],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -f invalid -m invalid generated.evtx],
+  [0],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Unsupported export format" stderr && grep "Unsupported export mode" stderr],
+  [0],
+  [ignore])
+
+dnl The registry files are not EVTX files, opening them fails
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -S generated.evtx generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "unable to open software registry file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -s generated.evtx generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "unable to open system registry file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [cp generated.evtx SOFTWARE && ath_fn_run_evtxtools_binary evtxexport -r . generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "unable to open software registry file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -l missing_directory/export.log generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Unable to open log file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport -Z generated.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Invalid argument" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Missing source file" stderr],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_run_evtxtools_binary evtxexport missing.evtx],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep "Unable to open: missing.evtx" stderr],
+  [0],
+  [ignore])
+
+AT_CLEANUP

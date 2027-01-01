@@ -32,6 +32,41 @@
 extern "C" {
 #endif
 
+/* Memory backed IO handle that can be set to fail
+ */
+typedef struct evtx_test_failing_io_handle evtx_test_failing_io_handle_t;
+
+struct evtx_test_failing_io_handle
+{
+	/* The data
+	 */
+	const uint8_t *data;
+
+	/* The data size
+	 */
+	size_t data_size;
+
+	/* The current offset
+	 */
+	off64_t offset;
+
+	/* Value to indicate the IO handle is open
+	 */
+	int is_open;
+
+	/* Values to indicate which functions should fail
+	 */
+	int fail_open;
+	int fail_close;
+	int fail_get_size;
+	int fail_is_open;
+};
+
+int evtx_test_failing_file_io_handle_initialize(
+     libbfio_handle_t **file_io_handle,
+     evtx_test_failing_io_handle_t *io_handle,
+     libcerror_error_t **error );
+
 int evtx_test_get_narrow_source(
      const system_character_t *source,
      char *narrow_string,

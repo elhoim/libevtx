@@ -20,6 +20,7 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
 #include <memory.h>
 #include <system_string.h>
@@ -1882,6 +1883,1111 @@ on_error:
 	return( 0 );
 }
 
+/* Writes generated data to a file
+ * Returns 1 if successful or 0 if not
+ */
+static int evtx_test_tools_resource_file_write_file(
+            const char *filename,
+            const uint8_t *data,
+            size_t data_size )
+{
+	FILE *file_stream  = NULL;
+	size_t write_count = 0;
+
+	file_stream = file_stream_open(
+	               filename,
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	if( file_stream == NULL )
+	{
+		return( 0 );
+	}
+	write_count = file_stream_write(
+	               file_stream,
+	               data,
+	               data_size );
+
+	if( file_stream_close(
+	     file_stream ) != 0 )
+	{
+		return( 0 );
+	}
+	return( ( write_count == data_size ) ? 1 : 0 );
+}
+
+/* Reads the resources of the synthetic PE resource file
+ * Returns 1 if successful, 0 if a resource is not available or -1 on error
+ */
+static int evtx_test_tools_resource_file_read_resources(
+            libcerror_error_t **error )
+{
+	libfwevt_event_t *event                  = NULL;
+	libfwevt_provider_t *provider            = NULL;
+	libfwevt_template_t *template_definition = NULL;
+	message_string_t *message_string         = NULL;
+	resource_file_t *resource_file           = NULL;
+	uint32_t file_type                       = 0;
+	uint32_t message_identifier              = 0;
+	int is_available                         = 1;
+	int result                               = 0;
+
+	result = resource_file_initialize(
+	          &resource_file,
+	          0x00000409UL,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	result = resource_file_set_name(
+	          resource_file,
+	          _SYSTEM_STRING( "evtx_test_scenario.dll" ),
+	          system_string_length(
+	           _SYSTEM_STRING( "evtx_test_scenario.dll" ) ),
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	result = resource_file_open(
+	          resource_file,
+	          _SYSTEM_STRING( "evtx_test_scenario.dll" ),
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	result = resource_file_get_message_string(
+	          resource_file,
+	          0x00000001UL,
+	          &message_string,
+	          error );
+
+	if( result == -1 )
+	{
+		goto on_error;
+	}
+	else if( result == 0 )
+	{
+		is_available = 0;
+	}
+	result = resource_file_get_mui_file_type(
+	          resource_file,
+	          &file_type,
+	          error );
+
+	if( result == -1 )
+	{
+		goto on_error;
+	}
+	else if( result == 0 )
+	{
+		is_available = 0;
+	}
+	result = resource_file_get_template_definition(
+	          resource_file,
+	          evtx_test_provider_identifier,
+	          16,
+	          1,
+	          &provider,
+	          &event,
+	          &template_definition,
+	          error );
+
+	if( result == -1 )
+	{
+		goto on_error;
+	}
+	else if( result == 0 )
+	{
+		is_available = 0;
+	}
+	if( event != NULL )
+	{
+		result = libfwevt_event_free(
+		          &event,
+		          error );
+
+		if( result != 1 )
+		{
+			goto on_error;
+		}
+	}
+	if( provider != NULL )
+	{
+		result = libfwevt_provider_free(
+		          &provider,
+		          error );
+
+		if( result != 1 )
+		{
+			goto on_error;
+		}
+	}
+	result = resource_file_get_event_message_identifier(
+	          resource_file,
+	          evtx_test_provider_identifier,
+	          16,
+	          1,
+	          &message_identifier,
+	          error );
+
+	if( result == -1 )
+	{
+		goto on_error;
+	}
+	else if( result == 0 )
+	{
+		is_available = 0;
+	}
+	result = resource_file_close(
+	          resource_file,
+	          error );
+
+	if( result != 0 )
+	{
+		goto on_error;
+	}
+	result = resource_file_free(
+	          &resource_file,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	return( is_available );
+
+on_error:
+	if( event != NULL )
+	{
+		libfwevt_event_free(
+		 &event,
+		 NULL );
+	}
+	if( provider != NULL )
+	{
+		libfwevt_provider_free(
+		 &provider,
+		 NULL );
+	}
+	if( resource_file != NULL )
+	{
+		resource_file_free(
+		 &resource_file,
+		 NULL );
+	}
+	return( -1 );
+}
+
+/* Tests reading the resources with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+static int evtx_test_tools_resource_file_read_resources_with_failures(
+            void )
+{
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+	int *attempts_before_fail  = NULL;
+	int function_index         = 0;
+	int test_number            = 0;
+	int triggered              = 0;
+#endif
+
+	result = evtx_test_tools_resource_file_read_resources(
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+	for( function_index = 0;
+	     function_index < 3;
+	     function_index++ )
+	{
+		attempts_before_fail = ( function_index == 0 ) ? &evtx_test_malloc_attempts_before_fail :
+		                       ( function_index == 1 ) ? &evtx_test_realloc_attempts_before_fail :
+		                                                 &evtx_test_memcpy_attempts_before_fail;
+		test_number          = 0;
+
+		do
+		{
+			*attempts_before_fail = test_number++;
+
+			result = evtx_test_tools_resource_file_read_resources(
+			          &error );
+
+			triggered             = ( *attempts_before_fail == -1 );
+			*attempts_before_fail = -1;
+
+			/* Some allocation failures are tolerated
+			 */
+			if( result != 1 )
+			{
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "triggered",
+				 triggered,
+				 1 );
+			}
+			if( result == -1 )
+			{
+				EVTX_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+			}
+			if( error != NULL )
+			{
+				libcerror_error_free(
+				 &error );
+			}
+		}
+		while( triggered != 0 );
+	}
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests reading the resources of a PE resource file, also with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_resource_file_read_resources_memory_failures(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	uint8_t *pe_file_data    = NULL;
+	size_t pe_file_data_size = 0;
+	int result               = 0;
+
+	pe_file_data = evtx_test_data_generate_pe_file(
+	                &pe_file_data_size,
+	                &error );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "pe_file_data",
+	 pe_file_data );
+
+	result = evtx_test_tools_resource_file_write_file(
+	          "evtx_test_scenario.dll",
+	          pe_file_data,
+	          pe_file_data_size );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_tools_resource_file_read_resources_with_failures();
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 "evtx_test_scenario.dll" );
+
+	memory_free(
+	 pe_file_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	remove(
+	 "evtx_test_scenario.dll" );
+
+	if( pe_file_data != NULL )
+	{
+		memory_free(
+		 pe_file_data );
+	}
+	return( 0 );
+}
+
+/* Tests the argument checks of the resource file functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_resource_file_argument_errors(
+     void )
+{
+	uint8_t identifier[ 16 ];
+
+	libcerror_error_t *error                 = NULL;
+	libfwevt_event_t *event                  = NULL;
+	libfwevt_provider_t *provider            = NULL;
+	libfwevt_template_t *template_definition = NULL;
+	resource_file_t *resource_file           = NULL;
+	int result                               = 0;
+
+	result = resource_file_initialize(
+	          &resource_file,
+	          0x00000409UL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = resource_file_set_name(
+	          resource_file,
+	          _SYSTEM_STRING( "a.dll" ),
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	result = libcerror_error_matches(
+	          error,
+	          LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+	          LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_message_table_resource(
+	          resource_file,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_message_string_from_cache(
+	          resource_file,
+	          1,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_message_string(
+	          resource_file,
+	          1,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_mui_resource(
+	          resource_file,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_wevt_manifest(
+	          resource_file,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_event(
+	          resource_file,
+	          identifier,
+	          16,
+	          1,
+	          NULL,
+	          &event,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_event(
+	          resource_file,
+	          identifier,
+	          16,
+	          1,
+	          &provider,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_template_definition(
+	          resource_file,
+	          identifier,
+	          16,
+	          1,
+	          NULL,
+	          &event,
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_get_template_definition(
+	          resource_file,
+	          identifier,
+	          16,
+	          1,
+	          &provider,
+	          NULL,
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test functions that require a closed resource file
+	 */
+	resource_file->is_open = 1;
+
+	result = resource_file_open(
+	          resource_file,
+	          _SYSTEM_STRING( "a.dll" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	result = libcerror_error_matches(
+	          error,
+	          LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	          LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = resource_file_set_name(
+	          resource_file,
+	          _SYSTEM_STRING( "a.dll" ),
+	          5,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	resource_file->is_open = 0;
+
+	result = resource_file_free(
+	          &resource_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( resource_file != NULL )
+	{
+		resource_file->is_open = 0;
+
+		resource_file_free(
+		 &resource_file,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* A change of the resource section of the synthetic PE file and the expected result of a function
+ */
+struct evtx_test_tools_resource_file_variant
+{
+	/* The offset, relative to the start of the resource section, and the value to write
+	 */
+	size_t offset;
+	uint32_t value;
+
+	/* The offset of a second resource node entry to write or 0 if not used
+	 */
+	size_t entry_offset;
+
+	/* The function to call, the indexes are defined by the switch in the test
+	 */
+	int function_index;
+
+	/* The expected result of the function
+	 */
+	int expected_result;
+};
+
+/* Tests reading damaged and incomplete resources
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_resource_file_damaged_resources(
+     void )
+{
+	struct evtx_test_tools_resource_file_variant variants[ 22 ] = {
+		{ 0x0102, 0x00450058UL, 0, 3, 0 },	/* WEVT_TEMPLATE resource missing */
+		{ 0x0102, 0x00450058UL, 0, 4, 0 },
+		{ 0x0102, 0x00450058UL, 0, 5, 0 },
+		{ 0x0102, 0x00450058UL, 0, 6, 0 },
+		{ 0x0102, 0x00450058UL, 0, 7, 0 },
+		{ 0x0122, 0x00550058UL, 0, 1, 0 },	/* MUI resource missing */
+		{ 0x0122, 0x00550058UL, 0, 2, 0 },
+		{ 0x0018, 0x0000000cUL, 0, 0, 0 },	/* message table resource missing */
+		{ 0x0018, 0x0000000cUL, 0, 8, 0 },
+		{ 0x00ac, 0x00020000UL, 0x00b8, 0, 1 },	/* message table with two entries in the resource node */
+		{ 0x00e4, 0x00000000UL, 0, 0, -1 },	/* empty message table */
+		{ 0x0440, 0x7fffffffUL, 0, 8, -1 },	/* message table with too many entries */
+		{ 0x004c, 0x00020000UL, 0x0058, 3, 1 },	/* WEVT template with two entries in the resource node */
+		{ 0x0094, 0x00000000UL, 0, 3, -1 },	/* empty WEVT template */
+		{ 0x0220, 0x00000000UL, 0, 3, -1 },	/* unsupported WEVT template signature */
+		{ 0x0220, 0x00000000UL, 0, 4, -1 },
+		{ 0x0220, 0x00000000UL, 0, 5, -1 },
+		{ 0x0220, 0x00000000UL, 0, 6, -1 },
+		{ 0x0220, 0x00000000UL, 0, 7, -1 },
+		{ 0x015c, 0x00000000UL, 0, 1, -1 },	/* empty MUI resource */
+		{ 0x0180, 0x00000000UL, 0, 1, -1 },	/* unsupported MUI signature */
+		{ 0x0180, 0x00000000UL, 0, 2, -1 }
+	};
+
+	libcerror_error_t *error                       = NULL;
+	libfwevt_event_t *event                        = NULL;
+	libfwevt_manifest_t *wevt_manifest             = NULL;
+	libfwevt_provider_t *provider                  = NULL;
+	libfwevt_template_t *template_definition       = NULL;
+	libwrc_message_table_resource_t *message_table = NULL;
+	libwrc_mui_resource_t *mui_resource            = NULL;
+	message_string_t *message_string               = NULL;
+	resource_file_t *resource_file                 = NULL;
+	uint8_t *file_data                             = NULL;
+	size_t file_data_size                          = 0;
+	uint32_t file_type                             = 0;
+	uint32_t message_identifier                    = 0;
+	int result                                     = 0;
+	int variant                                    = 0;
+
+	for( variant = 0;
+	     variant < 22;
+	     variant++ )
+	{
+		file_data = evtx_test_data_generate_pe_file(
+		             &file_data_size,
+		             &error );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "file_data",
+		 file_data );
+
+		byte_stream_copy_from_uint32_little_endian(
+		 &( file_data[ 0x0200 + variants[ variant ].offset ] ),
+		 variants[ variant ].value );
+
+		/* Add a second entry, with identifier 2, to a resource node
+		 */
+		if( variants[ variant ].entry_offset != 0 )
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( file_data[ 0x0200 + variants[ variant ].entry_offset ] ),
+			 (uint32_t) 2 );
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( file_data[ 0x0200 + variants[ variant ].entry_offset + 4 ] ),
+			 (uint32_t) ( ( variants[ variant ].entry_offset < 0x0080 ) ? 0x00000090UL : 0x000000e0UL ) );
+		}
+
+		result = evtx_test_tools_resource_file_write_file(
+		          "evtx_test_damaged.dll",
+		          file_data,
+		          file_data_size );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		memory_free(
+		 file_data );
+
+		file_data = NULL;
+
+		result = resource_file_initialize(
+		          &resource_file,
+		          0x00000409UL,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = resource_file_open(
+		          resource_file,
+		          _SYSTEM_STRING( "evtx_test_damaged.dll" ),
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		switch( variants[ variant ].function_index )
+		{
+			case 0:
+				result = resource_file_get_message_table_resource(
+				          resource_file,
+				          &message_table,
+				          &error );
+				break;
+
+			case 1:
+				result = resource_file_get_mui_resource(
+				          resource_file,
+				          &mui_resource,
+				          &error );
+				break;
+
+			case 2:
+				result = resource_file_get_mui_file_type(
+				          resource_file,
+				          &file_type,
+				          &error );
+				break;
+
+			case 3:
+				result = resource_file_get_wevt_manifest(
+				          resource_file,
+				          &wevt_manifest,
+				          &error );
+				break;
+
+			case 4:
+				result = resource_file_get_provider(
+				          resource_file,
+				          evtx_test_provider_identifier,
+				          16,
+				          &provider,
+				          &error );
+				break;
+
+			case 5:
+				result = resource_file_get_event(
+				          resource_file,
+				          evtx_test_provider_identifier,
+				          16,
+				          1,
+				          &provider,
+				          &event,
+				          &error );
+				break;
+
+			case 6:
+				result = resource_file_get_template_definition(
+				          resource_file,
+				          evtx_test_provider_identifier,
+				          16,
+				          1,
+				          &provider,
+				          &event,
+				          &template_definition,
+				          &error );
+				break;
+
+			case 7:
+				result = resource_file_get_event_message_identifier(
+				          resource_file,
+				          evtx_test_provider_identifier,
+				          16,
+				          1,
+				          &message_identifier,
+				          &error );
+				break;
+
+			default:
+				result = resource_file_get_message_string(
+				          resource_file,
+				          1,
+				          &message_string,
+				          &error );
+				break;
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 variants[ variant ].expected_result );
+
+		if( variants[ variant ].expected_result == -1 )
+		{
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "provider",
+		 provider );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "event",
+		 event );
+
+		result = resource_file_free(
+		          &resource_file,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* The manifest and resources are owned by the caller
+		 */
+		if( wevt_manifest != NULL )
+		{
+			result = libfwevt_manifest_free(
+			          &wevt_manifest,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		if( message_table != NULL )
+		{
+			result = libwrc_message_table_resource_free(
+			          &message_table,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		if( mui_resource != NULL )
+		{
+			result = libwrc_mui_resource_free(
+			          &mui_resource,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+	}
+	remove(
+	 "evtx_test_damaged.dll" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( wevt_manifest != NULL )
+	{
+		libfwevt_manifest_free(
+		 &wevt_manifest,
+		 NULL );
+	}
+	if( event != NULL )
+	{
+		libfwevt_event_free(
+		 &event,
+		 NULL );
+	}
+	if( provider != NULL )
+	{
+		libfwevt_provider_free(
+		 &provider,
+		 NULL );
+	}
+	if( message_table != NULL )
+	{
+		libwrc_message_table_resource_free(
+		 &message_table,
+		 NULL );
+	}
+	if( mui_resource != NULL )
+	{
+		libwrc_mui_resource_free(
+		 &mui_resource,
+		 NULL );
+	}
+	if( resource_file != NULL )
+	{
+		resource_file_free(
+		 &resource_file,
+		 NULL );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	remove(
+	 "evtx_test_damaged.dll" );
+
+	return( 0 );
+}
+
+/* Tests closing a resource file of which the parts were already closed or are missing
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_resource_file_close_damaged_state(
+     void )
+{
+	libcerror_error_t *error       = NULL;
+	resource_file_t *resource_file = NULL;
+	uint8_t *file_data             = NULL;
+	size_t file_data_size          = 0;
+	int result                     = 0;
+
+	file_data = evtx_test_data_generate_pe_file(
+	             &file_data_size,
+	             &error );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_data",
+	 file_data );
+
+	result = evtx_test_tools_resource_file_write_file(
+	          "evtx_test_close.dll",
+	          file_data,
+	          file_data_size );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = resource_file_initialize(
+	          &resource_file,
+	          0x00000409UL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = resource_file_open(
+	          resource_file,
+	          _SYSTEM_STRING( "evtx_test_close.dll" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libexe_file_close(
+	          resource_file->exe_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libwrc_stream_close(
+	          resource_file->resource_stream,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Closing the executable file and resource stream fails since they were already closed
+	 */
+	result = resource_file_free(
+	          &resource_file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "resource_file",
+	 resource_file );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	memory_free(
+	 file_data );
+
+	remove(
+	 "evtx_test_close.dll" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( resource_file != NULL )
+	{
+		resource_file_free(
+		 &resource_file,
+		 NULL );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	remove(
+	 "evtx_test_close.dll" );
+
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1960,6 +3066,22 @@ int main(
 	EVTX_TEST_RUN(
 	 "pe_file",
 	 evtx_test_tools_resource_file_pe_file );
+
+	EVTX_TEST_RUN(
+	 "resource_file_read_resources_memory_failures",
+	 evtx_test_tools_resource_file_read_resources_memory_failures );
+
+	EVTX_TEST_RUN(
+	 "resource_file_argument_errors",
+	 evtx_test_tools_resource_file_argument_errors );
+
+	EVTX_TEST_RUN(
+	 "resource_file_damaged_resources",
+	 evtx_test_tools_resource_file_damaged_resources );
+
+	EVTX_TEST_RUN(
+	 "resource_file_close_damaged_state",
+	 evtx_test_tools_resource_file_close_damaged_state );
 
 	return( EXIT_SUCCESS );
 

@@ -879,6 +879,94 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libevtx_check_file_signature_file_io_handle function with a file IO handle that fails
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_check_file_signature_failing_file_io_handle(
+     void )
+{
+	evtx_test_failing_io_handle_t failing_io_handle;
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	memory_set(
+	 &failing_io_handle,
+	 0,
+	 sizeof( evtx_test_failing_io_handle_t ) );
+
+	failing_io_handle.data      = (const uint8_t *) "ElfFile";
+	failing_io_handle.data_size = 8;
+
+	result = evtx_test_failing_file_io_handle_initialize(
+	          &file_io_handle,
+	          &failing_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test 0 fails to open, test 1 fails to close and test 2 fails to determine if open
+	 */
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		failing_io_handle.fail_open    = ( test_number == 0 );
+		failing_io_handle.fail_close   = ( test_number == 1 );
+		failing_io_handle.fail_is_open = ( test_number == 2 );
+
+		result = libevtx_check_file_signature_file_io_handle(
+		          file_io_handle,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	failing_io_handle.fail_close   = 0;
+	failing_io_handle.fail_is_open = 0;
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	failing_io_handle.fail_close = 0;
+
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -973,6 +1061,10 @@ int main(
 			}
 		}
 	}
+	EVTX_TEST_RUN(
+	 "libevtx_check_file_signature_failing_file_io_handle",
+	 evtx_test_check_file_signature_failing_file_io_handle );
+
 	EVTX_TEST_RUN(
 	 "libevtx_get_version",
 	 evtx_test_get_version );
