@@ -186,6 +186,50 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the version print functions without a program name
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_output_version_fprint_without_program(
+     void )
+{
+	FILE *stream = NULL;
+
+	stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	evtxtools_output_version_fprint(
+	 stream,
+	 NULL );
+
+	evtxtools_output_version_detailed_fprint(
+	 stream,
+	 NULL );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "stream offset",
+	 (int) ftell(
+	        stream ),
+	 0 );
+
+	fclose(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		fclose(
+		 stream );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -216,6 +260,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "output_version_detailed_fprint",
 	 evtx_test_tools_output_version_detailed_fprint );
+
+	EVTX_TEST_RUN(
+	 "output_version_fprint_without_program",
+	 evtx_test_tools_output_version_fprint_without_program );
 
 	/* TODO add tests for evtxtools_output_copyright_fprint
 	 */

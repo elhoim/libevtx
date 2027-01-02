@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,10 +31,12 @@
 #include <stdlib.h>
 #endif
 
+#include "evtx_test_functions.h"
 #include "evtx_test_libbfio.h"
 #include "evtx_test_libcerror.h"
 #include "evtx_test_libclocale.h"
 #include "evtx_test_libuna.h"
+#include "evtx_test_unused.h"
 
 /* Retrieves source as a narrow string
  * Returns 1 if successful or -1 on error
@@ -508,6 +511,227 @@ on_error:
 		 NULL );
 	}
 	return( -1 );
+}
+
+/* Frees the failing IO handle
+ * Returns 1 if successful
+ */
+int evtx_test_failing_io_handle_free(
+     intptr_t **io_handle,
+     libcerror_error_t **error EVTX_TEST_ATTRIBUTE_UNUSED )
+{
+	EVTX_TEST_UNREFERENCED_PARAMETER( error )
+
+	/* The IO handle is managed by the caller
+	 */
+	*io_handle = NULL;
+
+	return( 1 );
+}
+
+/* Opens the failing IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_failing_io_handle_open(
+     intptr_t *io_handle,
+     int access_flags EVTX_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+	static char *function                            = "evtx_test_failing_io_handle_open";
+
+	EVTX_TEST_UNREFERENCED_PARAMETER( access_flags )
+
+	if( failing_io_handle->fail_open != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_OPEN_FAILED,
+		 "%s: unable to open.",
+		 function );
+
+		return( -1 );
+	}
+	failing_io_handle->is_open = 1;
+	failing_io_handle->offset  = 0;
+
+	return( 1 );
+}
+
+/* Closes the failing IO handle
+ * Returns 0 if successful or -1 on error
+ */
+int evtx_test_failing_io_handle_close(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+	static char *function                            = "evtx_test_failing_io_handle_close";
+
+	if( failing_io_handle->fail_close != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "%s: unable to close.",
+		 function );
+
+		return( -1 );
+	}
+	failing_io_handle->is_open = 0;
+
+	return( 0 );
+}
+
+/* Reads from the failing IO handle
+ * Returns the number of bytes read or -1 on error
+ */
+ssize_t evtx_test_failing_io_handle_read(
+     intptr_t *io_handle,
+     uint8_t *buffer,
+     size_t size,
+     libcerror_error_t **error EVTX_TEST_ATTRIBUTE_UNUSED )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+
+	EVTX_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( (size64_t) failing_io_handle->offset >= (size64_t) failing_io_handle->data_size )
+	{
+		return( 0 );
+	}
+	if( size > ( failing_io_handle->data_size - (size_t) failing_io_handle->offset ) )
+	{
+		size = failing_io_handle->data_size - (size_t) failing_io_handle->offset;
+	}
+	if( memory_copy(
+	     buffer,
+	     &( failing_io_handle->data[ failing_io_handle->offset ] ),
+	     size ) == NULL )
+	{
+		return( -1 );
+	}
+	failing_io_handle->offset += size;
+
+	return( (ssize_t) size );
+}
+
+/* Seeks an offset in the failing IO handle
+ * Returns the offset
+ */
+off64_t evtx_test_failing_io_handle_seek_offset(
+     intptr_t *io_handle,
+     off64_t offset,
+     int whence,
+     libcerror_error_t **error EVTX_TEST_ATTRIBUTE_UNUSED )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+
+	EVTX_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( whence == SEEK_CUR )
+	{
+		offset += failing_io_handle->offset;
+	}
+	else if( whence == SEEK_END )
+	{
+		offset += (off64_t) failing_io_handle->data_size;
+	}
+	failing_io_handle->offset = offset;
+
+	return( offset );
+}
+
+/* Determines if the failing IO handle is open
+ * Returns 1 if open, 0 if not or -1 on error
+ */
+int evtx_test_failing_io_handle_is_open(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+	static char *function                            = "evtx_test_failing_io_handle_is_open";
+
+	if( failing_io_handle->fail_is_open != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "%s: unable to determine if open.",
+		 function );
+
+		return( -1 );
+	}
+	return( failing_io_handle->is_open );
+}
+
+/* Retrieves the size of the failing IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_failing_io_handle_get_size(
+     intptr_t *io_handle,
+     size64_t *size,
+     libcerror_error_t **error )
+{
+	evtx_test_failing_io_handle_t *failing_io_handle = (evtx_test_failing_io_handle_t *) io_handle;
+	static char *function                            = "evtx_test_failing_io_handle_get_size";
+
+	if( failing_io_handle->fail_get_size != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "%s: unable to retrieve size.",
+		 function );
+
+		return( -1 );
+	}
+	*size = (size64_t) failing_io_handle->data_size;
+
+	return( 1 );
+}
+
+/* Creates a file IO handle that can be set to fail
+ * The IO handle is cloned by reference
+ * Returns 1 if successful or -1 on error
+ */
+int evtx_test_failing_file_io_handle_initialize(
+     libbfio_handle_t **file_io_handle,
+     evtx_test_failing_io_handle_t *io_handle,
+     libcerror_error_t **error )
+{
+	static char *function = "evtx_test_failing_file_io_handle_initialize";
+
+	if( libbfio_handle_initialize(
+	     file_io_handle,
+	     (intptr_t *) io_handle,
+	     &evtx_test_failing_io_handle_free,
+	     NULL,
+	     &evtx_test_failing_io_handle_open,
+	     &evtx_test_failing_io_handle_close,
+	     &evtx_test_failing_io_handle_read,
+	     NULL,
+	     &evtx_test_failing_io_handle_seek_offset,
+	     NULL,
+	     &evtx_test_failing_io_handle_is_open,
+	     &evtx_test_failing_io_handle_get_size,
+	     LIBBFIO_FLAG_IO_HANDLE_CLONE_BY_REFERENCE,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to create file IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	return( 1 );
 }
 
 /* Closes a file IO handle for test data

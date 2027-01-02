@@ -43,8 +43,11 @@
 #include "../libevtx/libevtx_chunk.h"
 #include "../libevtx/libevtx_definitions.h"
 #include "../libevtx/libevtx_io_handle.h"
+#include "../libevtx/libevtx_libcdata.h"
 
 #if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+
+extern int libevtx_checksum_crc32_table_computed;
 
 uint8_t evtx_test_checksum_data1[ 9 ] = {
 	0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39
@@ -268,6 +271,33 @@ int evtx_test_checksum_calculate_little_endian_crc32(
 	EVTX_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	/* Test that the CRC-32 table is calculated when needed
+	 */
+	libevtx_checksum_crc32_table_computed = 0;
+	checksum                              = 0;
+
+	result = libevtx_checksum_calculate_little_endian_crc32(
+	          &checksum,
+	          evtx_test_checksum_data1,
+	          9,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	EVTX_TEST_ASSERT_EQUAL_UINT32(
+	 "checksum",
+	 checksum,
+	 (uint32_t) 0xcbf43926UL );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "libevtx_checksum_crc32_table_computed",
+	 libevtx_checksum_crc32_table_computed,
+	 1 );
 
 	/* Test error cases
 	 */
@@ -2301,6 +2331,400 @@ on_error:
 	return( 0 );
 }
 
+/* Tests retrieving the number of (recovered) records of a damaged chunk
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_chunk_get_number_of_records_damaged_array(
+     void )
+{
+	libcerror_error_t *error   = NULL;
+	libcdata_array_t *array    = NULL;
+	libevtx_chunk_t *chunk     = NULL;
+	uint16_t number_of_records = 0;
+	int array_index            = 0;
+	int result                 = 0;
+	int variant                = 0;
+
+	result = libevtx_chunk_initialize(
+	          &chunk,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( array_index = 0;
+	     array_index < 2;
+	     array_index++ )
+	{
+		array = ( array_index == 0 ) ? chunk->records_array : chunk->recovered_records_array;
+
+		/* Variant 0 is a missing array and variant 1 has more entries than fit in 16-bit
+		 */
+		for( variant = 0;
+		     variant < 2;
+		     variant++ )
+		{
+			if( variant == 0 )
+			{
+				if( array_index == 0 )
+				{
+					chunk->records_array = NULL;
+				}
+				else
+				{
+					chunk->recovered_records_array = NULL;
+				}
+			}
+			else
+			{
+				result = libcdata_array_resize(
+				          array,
+				          (int) UINT16_MAX + 1,
+				          NULL,
+				          &error );
+
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+			}
+			if( array_index == 0 )
+			{
+				result = libevtx_chunk_get_number_of_records(
+				          chunk,
+				          &number_of_records,
+				          &error );
+			}
+			else
+			{
+				result = libevtx_chunk_get_number_of_recovered_records(
+				          chunk,
+				          &number_of_records,
+				          &error );
+			}
+			/* Restore the array so that it is freed with the chunk
+			 */
+			if( array_index == 0 )
+			{
+				chunk->records_array = array;
+			}
+			else
+			{
+				chunk->recovered_records_array = array;
+			}
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_EQUAL_UINT16(
+			 "number_of_records",
+			 number_of_records,
+			 0 );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcdata_array_resize(
+		          array,
+		          0,
+		          NULL,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libevtx_chunk_free(
+	          &chunk,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( chunk != NULL )
+	{
+		libevtx_chunk_free(
+		 &chunk,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+/* Tests libevtx_chunk_read with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_chunk_read_memory_failure(
+     libbfio_handle_t *file_io_handle,
+     libevtx_io_handle_t *io_handle,
+     int *attempts_before_fail )
+{
+	libcerror_error_t *error = NULL;
+	libevtx_chunk_t *chunk   = NULL;
+	int result               = 0;
+	int test_number          = 0;
+	int triggered            = 0;
+
+	do
+	{
+		result = libevtx_chunk_initialize(
+		          &chunk,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		*attempts_before_fail = test_number++;
+
+		result = libevtx_chunk_read(
+		          chunk,
+		          io_handle,
+		          file_io_handle,
+		          0,
+		          &error );
+
+		triggered             = ( *attempts_before_fail == -1 );
+		*attempts_before_fail = -1;
+
+		/* Some allocation failures are tolerated
+		 */
+		if( result != 1 )
+		{
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "triggered",
+			 triggered,
+			 1 );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libevtx_chunk_free(
+		          &chunk,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		EVTX_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	while( triggered != 0 );
+
+	return( 1 );
+
+on_error:
+	*attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( chunk != NULL )
+	{
+		libevtx_chunk_free(
+		 &chunk,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_chunk_read function with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_chunk_read_memory_failures(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libevtx_io_handle_t *io_handle   = NULL;
+	uint8_t *chunk_data              = NULL;
+	size_t record_offset             = 0;
+	size_t record_size               = 0;
+	int record_number                = 0;
+	int result                       = 0;
+
+	chunk_data = (uint8_t *) memory_allocate(
+	                          65536 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk_data",
+	 chunk_data );
+
+	result = evtx_test_data_build_chunk(
+	          chunk_data,
+	          1,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Fill the chunk with records, so that the record arrays need to be reallocated
+	 */
+	record_offset = 512;
+
+	for( record_number = 1;
+	     record_number <= 40;
+	     record_number++ )
+	{
+		result = evtx_test_data_build_record(
+		          chunk_data,
+		          65536,
+		          record_offset,
+		          (uint64_t) record_number,
+		          (uint64_t) 0x019db1ded53e8000ULL,
+		          EVTX_TEST_RECORD_MODE_MINIMAL,
+		          &record_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		record_offset += record_size;
+
+		/* The records after the free space offset are recovered records
+		 */
+		if( record_number == 20 )
+		{
+			byte_stream_copy_from_uint32_little_endian(
+			 &( chunk_data[ 44 ] ),
+			 (uint32_t) ( record_offset - record_size ) );
+
+			byte_stream_copy_from_uint32_little_endian(
+			 &( chunk_data[ 48 ] ),
+			 (uint32_t) record_offset );
+		}
+	}
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_open_file_io_handle(
+	          &file_io_handle,
+	          chunk_data,
+	          65536,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_chunk_read_memory_failure(
+	          file_io_handle,
+	          io_handle,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_chunk_read_memory_failure(
+	          file_io_handle,
+	          io_handle,
+	          &evtx_test_realloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 chunk_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( chunk_data != NULL )
+	{
+		memory_free(
+		 chunk_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
 /* The main program
@@ -2359,6 +2783,18 @@ int main(
 	EVTX_TEST_RUN(
 	 "libevtx_chunk_get_recovered_record",
 	 evtx_test_chunk_get_recovered_record );
+
+	EVTX_TEST_RUN(
+	 "libevtx_chunk_get_number_of_records_damaged_array",
+	 evtx_test_chunk_get_number_of_records_damaged_array );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	EVTX_TEST_RUN(
+	 "libevtx_chunk_read_memory_failures",
+	 evtx_test_chunk_read_memory_failures );
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 

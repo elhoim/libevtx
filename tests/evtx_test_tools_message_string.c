@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <system_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -312,6 +313,99 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the error cases of the message_string_get_from_message_table_resource function
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_message_string_get_from_message_table_resource_errors(
+     void )
+{
+	libcerror_error_t *error         = NULL;
+	message_string_t *message_string = NULL;
+	int result                       = 0;
+
+	result = message_string_initialize(
+	          &message_string,
+	          1,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = message_string_get_from_message_table_resource(
+	          message_string,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	message_string->string = system_string_allocate(
+	                          2 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "message_string->string",
+	 message_string->string );
+
+	result = message_string_get_from_message_table_resource(
+	          message_string,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	result = libcerror_error_matches(
+	          error,
+	          LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	          LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = message_string_free(
+	          &message_string,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( message_string != NULL )
+	{
+		message_string_free(
+		 &message_string,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -338,6 +432,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "message_string_get_from_message_table_resource",
 	 evtx_test_tools_message_string_get_from_message_table_resource );
+
+	EVTX_TEST_RUN(
+	 "message_string_get_from_message_table_resource_errors",
+	 evtx_test_tools_message_string_get_from_message_table_resource_errors );
 
 	return( EXIT_SUCCESS );
 

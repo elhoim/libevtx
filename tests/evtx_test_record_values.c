@@ -38,6 +38,8 @@
 
 #include "../libevtx/libevtx_definitions.h"
 #include "../libevtx/libevtx_io_handle.h"
+#include "../libevtx/libevtx_libcdata.h"
+#include "../libevtx/libevtx_libfwevt.h"
 #include "../libevtx/libevtx_record_values.h"
 #include "../libevtx/libevtx_template_definition.h"
 
@@ -6821,6 +6823,1291 @@ on_error:
 	return( 0 );
 }
 
+/* Calls one of the value getters of a record values instance
+ * Returns the result of the getter
+ */
+int evtx_test_record_values_call_getter(
+     int getter_index,
+     libevtx_record_values_t *record_values,
+     libevtx_io_handle_t *io_handle,
+     uint64_t *value_64bit,
+     size_t *string_size,
+     libcerror_error_t **error )
+{
+	uint8_t data[ 64 ];
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+
+	uint32_t value_32bit = 0;
+	uint8_t value_8bit   = 0;
+	int result           = 0;
+
+	switch( getter_index )
+	{
+		case 0:
+			result = libevtx_record_values_get_event_identifier(
+			          record_values,
+			          &value_32bit,
+			          error );
+			break;
+
+		case 1:
+			result = libevtx_record_values_get_event_identifier_qualifiers(
+			          record_values,
+			          &value_32bit,
+			          error );
+			break;
+
+		case 2:
+			result = libevtx_record_values_get_event_version(
+			          record_values,
+			          &value_8bit,
+			          error );
+			break;
+
+		case 3:
+			result = libevtx_record_values_get_creation_time(
+			          record_values,
+			          value_64bit,
+			          error );
+			break;
+
+		case 4:
+			result = libevtx_record_values_get_event_level(
+			          record_values,
+			          &value_8bit,
+			          error );
+			break;
+
+		case 5:
+			result = libevtx_record_values_get_utf8_provider_identifier_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 6:
+			result = libevtx_record_values_get_utf8_provider_identifier(
+			          record_values,
+			          utf8_string,
+			          64,
+			          error );
+			break;
+
+		case 7:
+			result = libevtx_record_values_get_utf16_provider_identifier_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 8:
+			result = libevtx_record_values_get_utf16_provider_identifier(
+			          record_values,
+			          utf16_string,
+			          64,
+			          error );
+			break;
+
+		case 9:
+			result = libevtx_record_values_get_utf8_source_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 10:
+			result = libevtx_record_values_get_utf8_source_name(
+			          record_values,
+			          utf8_string,
+			          64,
+			          error );
+			break;
+
+		case 11:
+			result = libevtx_record_values_get_utf16_source_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 12:
+			result = libevtx_record_values_get_utf16_source_name(
+			          record_values,
+			          utf16_string,
+			          64,
+			          error );
+			break;
+
+		case 13:
+			result = libevtx_record_values_get_utf8_channel_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 14:
+			result = libevtx_record_values_get_utf8_channel_name(
+			          record_values,
+			          utf8_string,
+			          64,
+			          error );
+			break;
+
+		case 15:
+			result = libevtx_record_values_get_utf16_channel_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 16:
+			result = libevtx_record_values_get_utf16_channel_name(
+			          record_values,
+			          utf16_string,
+			          64,
+			          error );
+			break;
+
+		case 17:
+			result = libevtx_record_values_get_utf8_computer_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 18:
+			result = libevtx_record_values_get_utf8_computer_name(
+			          record_values,
+			          utf8_string,
+			          64,
+			          error );
+			break;
+
+		case 19:
+			result = libevtx_record_values_get_utf16_computer_name_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 20:
+			result = libevtx_record_values_get_utf16_computer_name(
+			          record_values,
+			          utf16_string,
+			          64,
+			          error );
+			break;
+
+		case 21:
+			result = libevtx_record_values_get_utf8_user_security_identifier_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 22:
+			result = libevtx_record_values_get_utf8_user_security_identifier(
+			          record_values,
+			          utf8_string,
+			          64,
+			          error );
+			break;
+
+		case 23:
+			result = libevtx_record_values_get_utf16_user_security_identifier_size(
+			          record_values,
+			          string_size,
+			          error );
+			break;
+
+		case 24:
+			result = libevtx_record_values_get_utf16_user_security_identifier(
+			          record_values,
+			          utf16_string,
+			          64,
+			          error );
+			break;
+
+		case 25:
+			result = libevtx_record_values_get_data_size(
+			          record_values,
+			          io_handle,
+			          string_size,
+			          error );
+			break;
+
+		case 26:
+			result = libevtx_record_values_get_data(
+			          record_values,
+			          io_handle,
+			          data,
+			          64,
+			          error );
+			break;
+
+		default:
+			result = 0;
+			break;
+	}
+	return( result );
+}
+
+/* Tests the value getters with an XML document without a root XML tag
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_getters_with_empty_xml_document(
+     void )
+{
+	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	libevtx_record_values_t *record_values = NULL;
+	uint64_t value_64bit                   = 0;
+	size_t string_size                     = 0;
+	int getter_index                       = 0;
+	int result                             = 0;
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_initialize(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Prevent the data getters from parsing the data
+	 */
+	record_values->data_parsed = 1;
+
+	result = libfwevt_xml_document_initialize(
+	          &( record_values->xml_document ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( getter_index = 0;
+	     getter_index < 27;
+	     getter_index++ )
+	{
+		result = evtx_test_record_values_call_getter(
+		          getter_index,
+		          record_values,
+		          io_handle,
+		          &value_64bit,
+		          &string_size,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT64(
+		 "value_64bit",
+		 value_64bit,
+		 (uint64_t) 0 );
+
+		EVTX_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 0 );
+	}
+	result = libevtx_record_values_free(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &record_values,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the value getters on a record that does not have the values
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_getters_absent_values(
+     void )
+{
+	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	libevtx_record_values_t *record_values = NULL;
+	uint8_t *chunk_data                    = NULL;
+	uint64_t value_64bit                   = 0;
+	size_t string_size                     = 0;
+	int getter_index                       = 0;
+	int result                             = 0;
+	int variant                            = 0;
+
+	/* Variant 0 has no elements for the values and variant 1 has elements without values
+	 */
+	for( variant = 0;
+	     variant < 2;
+	     variant++ )
+	{
+		result = evtx_test_record_values_open_source(
+		          ( variant == 0 ) ? EVTX_TEST_RECORD_MODE_MINIMAL : EVTX_TEST_RECORD_MODE_MISSING_ATTRIBUTES,
+		          &chunk_data,
+		          &io_handle,
+		          &record_values,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Getter 0 is the event identifier and getter 4 the event level, which are present,
+		 * and getters 25 and 26 retrieve the binary data
+		 */
+		for( getter_index = 1;
+		     getter_index < 25;
+		     getter_index++ )
+		{
+			if( getter_index == 4 )
+			{
+				continue;
+			}
+			result = evtx_test_record_values_call_getter(
+			          getter_index,
+			          record_values,
+			          io_handle,
+			          &value_64bit,
+			          &string_size,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			EVTX_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			EVTX_TEST_ASSERT_EQUAL_UINT64(
+			 "value_64bit",
+			 value_64bit,
+			 (uint64_t) 0 );
+
+			EVTX_TEST_ASSERT_EQUAL_SIZE(
+			 "string_size",
+			 string_size,
+			 (size_t) 0 );
+		}
+		result = evtx_test_record_values_close_source(
+		          &chunk_data,
+		          &io_handle,
+		          &record_values,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	evtx_test_record_values_close_source(
+	 &chunk_data,
+	 &io_handle,
+	 &record_values,
+	 NULL );
+
+	return( 0 );
+}
+
+/* Tests the error cases of libevtx_record_values_clone and libevtx_record_values_parse_data
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_parse_data_error_cases(
+     void )
+{
+	libcerror_error_t *error                           = NULL;
+	libevtx_io_handle_t *io_handle                     = NULL;
+	libevtx_record_values_t *destination_record_values = NULL;
+	libevtx_record_values_t *record_values             = NULL;
+	uint8_t *chunk_data                                = NULL;
+	int array_index                                    = 0;
+	int result                                         = 0;
+
+	result = evtx_test_record_values_open_source(
+	          EVTX_TEST_RECORD_MODE_FULL,
+	          &chunk_data,
+	          &io_handle,
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test clone of record values with an XML document
+	 */
+	result = libevtx_record_values_clone(
+	          &destination_record_values,
+	          record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "destination_record_values",
+	 destination_record_values );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test parse data with a string identifiers array or strings array already set
+	 */
+	for( array_index = 0;
+	     array_index < 2;
+	     array_index++ )
+	{
+		if( array_index == 0 )
+		{
+			result = libcdata_array_initialize(
+			          &( record_values->string_identifiers_array ),
+			          0,
+			          &error );
+		}
+		else
+		{
+			result = libcdata_array_initialize(
+			          &( record_values->strings_array ),
+			          0,
+			          &error );
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libevtx_record_values_parse_data(
+		          record_values,
+		          io_handle,
+		          NULL,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		if( array_index == 0 )
+		{
+			result = libcdata_array_free(
+			          &( record_values->string_identifiers_array ),
+			          NULL,
+			          &error );
+		}
+		else
+		{
+			result = libcdata_array_free(
+			          &( record_values->strings_array ),
+			          NULL,
+			          &error );
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = evtx_test_record_values_close_source(
+	          &chunk_data,
+	          &io_handle,
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( destination_record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &destination_record_values,
+		 NULL );
+	}
+	evtx_test_record_values_close_source(
+	 &chunk_data,
+	 &io_handle,
+	 &record_values,
+	 NULL );
+
+	return( 0 );
+}
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+/* Tests libevtx_record_values_parse_data with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_parse_data_memory_failure(
+     int mode,
+     uint8_t use_template_definition,
+     int *attempts_before_fail )
+{
+	libcerror_error_t *error                           = NULL;
+	libevtx_io_handle_t *io_handle                     = NULL;
+	libevtx_record_values_t *record_values             = NULL;
+	libevtx_template_definition_t *template_definition = NULL;
+	uint8_t *chunk_data                                = NULL;
+	int result                                         = 0;
+	int test_number                                    = 0;
+	int triggered                                      = 1;
+
+	for( test_number = 0;
+	     triggered != 0;
+	     test_number++ )
+	{
+		result = evtx_test_record_values_open_source(
+		          mode,
+		          &chunk_data,
+		          &io_handle,
+		          &record_values,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* A new template definition is needed since a failed read leaves the WEVT template unusable
+		 */
+		if( use_template_definition != 0 )
+		{
+			result = libevtx_template_definition_initialize(
+			          &template_definition,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			result = libevtx_template_definition_set_data(
+			          template_definition,
+			          evtx_test_template_definition_data1,
+			          sizeof( evtx_test_template_definition_data1 ),
+			          0,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		*attempts_before_fail = test_number;
+
+		result = libevtx_record_values_parse_data(
+		          record_values,
+		          io_handle,
+		          (libevtx_internal_template_definition_t *) template_definition,
+		          &error );
+
+		triggered             = ( *attempts_before_fail == -1 );
+		*attempts_before_fail = -1;
+
+		if( triggered != 0 )
+		{
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			EVTX_TEST_ASSERT_EQUAL_UINT8(
+			 "record_values->data_parsed",
+			 record_values->data_parsed,
+			 0 );
+
+			libcerror_error_free(
+			 &error );
+		}
+		else
+		{
+			EVTX_TEST_ASSERT_NOT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+		}
+		if( template_definition != NULL )
+		{
+			result = libevtx_template_definition_free(
+			          &template_definition,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		result = evtx_test_record_values_close_source(
+		          &chunk_data,
+		          &io_handle,
+		          &record_values,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
+	return( 1 );
+
+on_error:
+	*attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( template_definition != NULL )
+	{
+		libevtx_template_definition_free(
+		 &template_definition,
+		 NULL );
+	}
+	evtx_test_record_values_close_source(
+	 &chunk_data,
+	 &io_handle,
+	 &record_values,
+	 NULL );
+
+	return( 0 );
+}
+
+/* Tests libevtx_record_values_parse_data with failing memory functions,
+ * with and without a template definition
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_parse_data_memory_failures(
+     void )
+{
+	int result = 0;
+
+	result = evtx_test_record_values_parse_data_memory_failure(
+	          EVTX_TEST_RECORD_MODE_TEMPLATE_MATCH,
+	          1,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_record_values_parse_data_memory_failure(
+	          EVTX_TEST_RECORD_MODE_FULL,
+	          0,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_record_values_parse_data_memory_failure(
+	          EVTX_TEST_RECORD_MODE_USER_DATA,
+	          0,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_record_values_parse_data_memory_failure(
+	          EVTX_TEST_RECORD_MODE_FULL,
+	          0,
+	          &evtx_test_realloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+/* Tests the string and data getters with data that cannot be parsed and a missing string
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_get_strings_error_cases(
+     void )
+{
+	uint8_t data[ 64 ];
+	uint8_t utf8_string[ 64 ];
+	uint16_t utf16_string[ 64 ];
+
+	libcerror_error_t *error               = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	libevtx_record_values_t *record_values = NULL;
+	size_t string_size                     = 0;
+	int entry_index                        = 0;
+	int getter_index                       = 0;
+	int result                             = 0;
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_initialize(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The getters require an XML document
+	 */
+	result = libfwevt_xml_document_initialize(
+	          &( record_values->xml_document ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_initialize(
+	          &( record_values->strings_array ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_append_entry(
+	          record_values->strings_array,
+	          &entry_index,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Getters 0 to 5 fail to parse the data since the strings array is already set,
+	 * getters 6 to 9 find an entry without a string
+	 */
+	for( getter_index = 0;
+	     getter_index < 10;
+	     getter_index++ )
+	{
+		record_values->data_parsed = ( getter_index >= 6 ) ? 1 : 0;
+
+		switch( getter_index )
+		{
+			case 0:
+			case 6:
+				result = libevtx_record_values_get_utf8_string_size(
+				          record_values,
+				          io_handle,
+				          0,
+				          &string_size,
+				          &error );
+				break;
+
+			case 1:
+			case 7:
+				result = libevtx_record_values_get_utf8_string(
+				          record_values,
+				          io_handle,
+				          0,
+				          utf8_string,
+				          64,
+				          &error );
+				break;
+
+			case 2:
+			case 8:
+				result = libevtx_record_values_get_utf16_string_size(
+				          record_values,
+				          io_handle,
+				          0,
+				          &string_size,
+				          &error );
+				break;
+
+			case 3:
+			case 9:
+				result = libevtx_record_values_get_utf16_string(
+				          record_values,
+				          io_handle,
+				          0,
+				          utf16_string,
+				          64,
+				          &error );
+				break;
+
+			case 4:
+				result = libevtx_record_values_get_data_size(
+				          record_values,
+				          io_handle,
+				          &string_size,
+				          &error );
+				break;
+
+			default:
+				result = libevtx_record_values_get_data(
+				          record_values,
+				          io_handle,
+				          data,
+				          64,
+				          &error );
+				break;
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		EVTX_TEST_ASSERT_EQUAL_SIZE(
+		 "string_size",
+		 string_size,
+		 (size_t) 0 );
+	}
+	result = libevtx_record_values_free(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &record_values,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libevtx_record_values_parse_data_xml_tag_by_template function with missing values
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_record_values_parse_data_xml_tag_error_cases(
+     void )
+{
+	libcerror_error_t *error                           = NULL;
+	libevtx_io_handle_t *io_handle                     = NULL;
+	libevtx_record_values_t *record_values             = NULL;
+	libevtx_template_definition_t *template_definition = NULL;
+	libfwevt_xml_tag_t *element_xml_tag                = NULL;
+	libfwevt_xml_tag_t *root_xml_tag                   = NULL;
+	int result                                         = 0;
+	int test_number                                    = 0;
+
+	result = libevtx_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_template_definition_initialize(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_template_definition_set_data(
+	          template_definition,
+	          evtx_test_template_definition_data1,
+	          sizeof( evtx_test_template_definition_data1 ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_template_definition_read(
+	          (libevtx_internal_template_definition_t *) template_definition,
+	          io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The template has substitution leaves that are parsed as strings
+	 */
+	result = libfwevt_xml_document_get_root_xml_tag(
+	          ( (libevtx_internal_template_definition_t *) template_definition )->xml_document,
+	          &root_xml_tag,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfwevt_xml_tag_get_element_by_index(
+	          root_xml_tag,
+	          0,
+	          &element_xml_tag,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_initialize(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test 0 has no data XML tag, test 1 has no strings array,
+	 * test 2 has a root element without a strings array
+	 */
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		result = libevtx_record_values_parse_data_xml_tag_by_template(
+		          record_values,
+		          ( test_number == 0 ) ? NULL : ( test_number == 1 ) ? element_xml_tag : root_xml_tag,
+		          NULL,
+		          0,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test without a string identifiers array
+	 */
+	result = libcdata_array_initialize(
+	          &( record_values->strings_array ),
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_record_values_parse_data_xml_tag_by_template(
+	          record_values,
+	          element_xml_tag,
+	          NULL,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	/* Test where appending to the strings array fails, the capacity at which the array
+	 * is reallocated depends on libcdata, so a range of sizes is tried
+	 */
+	result = libcdata_array_free(
+	          &( record_values->strings_array ),
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( test_number = 1;
+	     test_number <= 64;
+	     test_number++ )
+	{
+		result = libcdata_array_initialize(
+		          &( record_values->strings_array ),
+		          test_number,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcdata_array_initialize(
+		          &( record_values->string_identifiers_array ),
+		          0,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		evtx_test_realloc_attempts_before_fail = 0;
+
+		result = libevtx_record_values_parse_data_xml_tag_by_template(
+		          record_values,
+		          element_xml_tag,
+		          NULL,
+		          0,
+		          &error );
+
+		if( evtx_test_realloc_attempts_before_fail != -1 )
+		{
+			evtx_test_realloc_attempts_before_fail = -1;
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		else
+		{
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			EVTX_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libcdata_array_free(
+		          &( record_values->strings_array ),
+		          NULL,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libcdata_array_free(
+		          &( record_values->string_identifiers_array ),
+		          NULL,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+	result = libevtx_record_values_free(
+	          &record_values,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_template_definition_free(
+	          &template_definition,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record_values != NULL )
+	{
+		libevtx_record_values_free(
+		 &record_values,
+		 NULL );
+	}
+	if( template_definition != NULL )
+	{
+		libevtx_template_definition_free(
+		 &template_definition,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libevtx_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
 /* The main program
@@ -7264,6 +8551,34 @@ int main(
 	EVTX_TEST_RUN(
 	 "libevtx_record_values_lazy_parse_data",
 	 evtx_test_record_values_lazy_parse_data );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_getters_with_empty_xml_document",
+	 evtx_test_record_values_getters_with_empty_xml_document );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_getters_absent_values",
+	 evtx_test_record_values_getters_absent_values );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_parse_data_error_cases",
+	 evtx_test_record_values_parse_data_error_cases );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_get_strings_error_cases",
+	 evtx_test_record_values_get_strings_error_cases );
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_parse_data_xml_tag_error_cases",
+	 evtx_test_record_values_parse_data_xml_tag_error_cases );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	EVTX_TEST_RUN(
+	 "libevtx_record_values_parse_data_memory_failures",
+	 evtx_test_record_values_parse_data_memory_failures );
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
 
 	/* Clean up
 	 */

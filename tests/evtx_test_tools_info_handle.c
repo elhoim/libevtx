@@ -37,6 +37,8 @@
 
 #include "../evtxtools/evtxinput.h"
 #include "../evtxtools/info_handle.h"
+#include "../libevtx/libevtx_file.h"
+#include "../libevtx/libevtx_libfdata.h"
 
 /* Tests the info_handle_initialize function
  * Returns 1 if successful or 0 if not
@@ -788,6 +790,363 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the error cases of the info handle functions with missing values
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_info_handle_error_cases(
+     void )
+{
+	libcerror_error_t *error               = NULL;
+	info_handle_t *info_handle             = NULL;
+	libevtx_internal_file_t *internal_file = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	int result                             = 0;
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_set_event_log_type_from_filename(
+	          info_handle,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "evtx_test_missing_file.evtx" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test an unsupported ASCII codepage, which is set before the file is opened
+	 */
+	info_handle->ascii_codepage = -1;
+
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "evtx_test_missing_file.evtx" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	result = libcerror_error_matches(
+	          error,
+	          LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+	          LIBCERROR_ARGUMENT_ERROR_UNSUPPORTED_VALUE );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_close(
+	          info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test an input file without an IO handle
+	 */
+	internal_file            = (libevtx_internal_file_t *) info_handle->input_file;
+	io_handle                = internal_file->io_handle;
+	internal_file->io_handle = NULL;
+
+	result = info_handle_file_fprint(
+	          info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_signal_abort(
+	          info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_file->io_handle = io_handle;
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( io_handle != NULL )
+	{
+		internal_file->io_handle = io_handle;
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if !defined( LIBEVTX_DLL_IMPORT )
+
+/* Tests printing the file information when the number of records cannot be retrieved
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_info_handle_file_fprint_missing_records_list(
+     void )
+{
+	libcerror_error_t *error               = NULL;
+	info_handle_t *info_handle             = NULL;
+	libevtx_internal_file_t *internal_file = NULL;
+	libfdata_list_t *records_list          = NULL;
+	uint8_t *file_data                     = NULL;
+	FILE *file_stream                      = NULL;
+	FILE *notify_stream                    = NULL;
+	size_t file_data_size                  = 4096;
+	size_t write_count                     = 0;
+	int list_index                         = 0;
+	int result                             = 0;
+
+	file_data = (uint8_t *) memory_allocate(
+	                         file_data_size );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_data",
+	 file_data );
+
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          0,
+	          0,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_stream = file_stream_open(
+	               "evtx_test_info.evtx",
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	write_count = file_stream_write(
+	               file_stream,
+	               file_data,
+	               file_data_size );
+
+	file_stream_close(
+	 file_stream );
+
+	EVTX_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 file_data_size );
+
+	notify_stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	info_handle->notify_stream = notify_stream;
+
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "evtx_test_info.evtx" ),
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_file = (libevtx_internal_file_t *) info_handle->input_file;
+
+	/* List 0 is the records list and list 1 the recovered records list
+	 */
+	for( list_index = 0;
+	     list_index < 2;
+	     list_index++ )
+	{
+		if( list_index == 0 )
+		{
+			records_list                = internal_file->records_list;
+			internal_file->records_list = NULL;
+		}
+		else
+		{
+			records_list                          = internal_file->recovered_records_list;
+			internal_file->recovered_records_list = NULL;
+		}
+		result = info_handle_file_fprint(
+		          info_handle,
+		          &error );
+
+		if( list_index == 0 )
+		{
+			internal_file->records_list = records_list;
+		}
+		else
+		{
+			internal_file->recovered_records_list = records_list;
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = info_handle_close(
+	          info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	fclose(
+	 notify_stream );
+
+	remove(
+	 "evtx_test_info.evtx" );
+
+	memory_free(
+	 file_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		fclose(
+		 notify_stream );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	remove(
+	 "evtx_test_info.evtx" );
+
+	return( 0 );
+}
+
+#endif /* !defined( LIBEVTX_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -838,6 +1197,18 @@ int main(
 	EVTX_TEST_RUN(
 	 "info_handle_file_fprint",
 	 evtx_test_tools_info_handle_file_fprint );
+
+	EVTX_TEST_RUN(
+	 "info_handle_error_cases",
+	 evtx_test_tools_info_handle_error_cases );
+
+#if !defined( LIBEVTX_DLL_IMPORT )
+
+	EVTX_TEST_RUN(
+	 "info_handle_file_fprint_missing_records_list",
+	 evtx_test_tools_info_handle_file_fprint_missing_records_list );
+
+#endif /* !defined( LIBEVTX_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
 

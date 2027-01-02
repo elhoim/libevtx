@@ -3149,6 +3149,936 @@ on_error:
 	return( 0 );
 }
 
+#if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+
+/* Tests the libevtx_file_open_read function with already set values
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_open_read_values_already_set(
+     void )
+{
+	libbfio_handle_t *file_io_handle       = NULL;
+	libcerror_error_t *error               = NULL;
+	libevtx_file_t *file                   = NULL;
+	libevtx_internal_file_t *internal_file = NULL;
+	libevtx_io_handle_t *io_handle         = NULL;
+	intptr_t *value                        = NULL;
+	uint32_t value_32bit                   = 0;
+	uint16_t value_16bit                   = 0;
+	int codepage                           = 0;
+	int result                             = 0;
+	int value_index                        = 0;
+
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_file = (libevtx_internal_file_t *) file;
+
+	/* Test missing internal file
+	 */
+	result = libevtx_file_open_read(
+	          NULL,
+	          file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test values that are already set, the values are not dereferenced
+	 */
+	value = (intptr_t *) internal_file;
+
+	for( value_index = 0;
+	     value_index < 5;
+	     value_index++ )
+	{
+		internal_file->chunks_vector          = ( value_index == 0 ) ? (libfdata_vector_t *) value : NULL;
+		internal_file->chunks_cache           = ( value_index == 1 ) ? (libfcache_cache_t *) value : NULL;
+		internal_file->records_list           = ( value_index == 2 ) ? (libfdata_list_t *) value : NULL;
+		internal_file->recovered_records_list = ( value_index == 3 ) ? (libfdata_list_t *) value : NULL;
+		internal_file->records_cache          = ( value_index == 4 ) ? (libfcache_cache_t *) value : NULL;
+
+		result = libevtx_file_open_read(
+		          internal_file,
+		          file_io_handle,
+		          &error );
+
+		/* Clear the values so that they are not freed
+		 */
+		internal_file->chunks_vector          = NULL;
+		internal_file->chunks_cache           = NULL;
+		internal_file->records_list           = NULL;
+		internal_file->recovered_records_list = NULL;
+		internal_file->records_cache          = NULL;
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		result = libcerror_error_matches(
+		          error,
+		          LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		          LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test missing IO handle
+	 */
+	io_handle                = internal_file->io_handle;
+	internal_file->io_handle = NULL;
+
+	for( value_index = 0;
+	     value_index < 8;
+	     value_index++ )
+	{
+		switch( value_index )
+		{
+			case 0:
+				result = libevtx_file_open_read(
+				          internal_file,
+				          file_io_handle,
+				          &error );
+				break;
+
+			case 1:
+				result = libevtx_file_signal_abort(
+				          file,
+				          &error );
+				break;
+
+			case 2:
+				result = libevtx_file_is_corrupted(
+				          file,
+				          &error );
+				break;
+
+			case 3:
+				result = libevtx_file_get_ascii_codepage(
+				          file,
+				          &codepage,
+				          &error );
+				break;
+
+			case 4:
+				result = libevtx_file_set_ascii_codepage(
+				          file,
+				          LIBEVTX_CODEPAGE_WINDOWS_1252,
+				          &error );
+				break;
+
+			case 5:
+				result = libevtx_file_get_format_version(
+				          file,
+				          &value_16bit,
+				          &value_16bit,
+				          &error );
+				break;
+
+			case 6:
+				result = libevtx_file_get_version(
+				          file,
+				          &value_16bit,
+				          &value_16bit,
+				          &error );
+				break;
+
+			default:
+				result = libevtx_file_get_flags(
+				          file,
+				          &value_32bit,
+				          &error );
+				break;
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		result = libcerror_error_matches(
+		          error,
+		          LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		          LIBCERROR_RUNTIME_ERROR_VALUE_MISSING );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		libcerror_error_free(
+		 &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "codepage",
+		 codepage,
+		 0 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT16(
+		 "value_16bit",
+		 value_16bit,
+		 0 );
+
+		EVTX_TEST_ASSERT_EQUAL_UINT32(
+		 "value_32bit",
+		 value_32bit,
+		 (uint32_t) 0 );
+	}
+	internal_file->io_handle = io_handle;
+
+	result = libevtx_file_free(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( io_handle != NULL )
+	{
+		internal_file->io_handle = io_handle;
+	}
+	if( file != NULL )
+	{
+		libevtx_file_free(
+		 &file,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+/* Tests opening a file and retrieving its records with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_memory_failure(
+     uint8_t *file_data,
+     size_t file_size,
+     int number_of_stages,
+     int *attempts_before_fail )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libevtx_file_t *file             = NULL;
+	libevtx_record_t *record         = NULL;
+	int result                       = 0;
+	int stage                        = 0;
+	int test_number                  = 0;
+	int triggered                    = 0;
+
+	result = evtx_test_open_file_io_handle(
+	          &file_io_handle,
+	          file_data,
+	          file_size,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Stage 0 opens the file, stages 1 to 4 retrieve a record
+	 */
+	for( stage = 0;
+	     stage < number_of_stages;
+	     stage++ )
+	{
+		test_number = 0;
+
+		do
+		{
+			result = libevtx_file_initialize(
+			          &file,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			if( stage != 0 )
+			{
+				result = libevtx_file_open_file_io_handle(
+				          file,
+				          file_io_handle,
+				          LIBEVTX_OPEN_READ,
+				          &error );
+
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+			}
+			*attempts_before_fail = test_number++;
+
+			switch( stage )
+			{
+				case 0:
+					result = libevtx_file_open_file_io_handle(
+					          file,
+					          file_io_handle,
+					          LIBEVTX_OPEN_READ,
+					          &error );
+					break;
+
+				case 1:
+					result = libevtx_file_get_record(
+					          file,
+					          0,
+					          &record,
+					          &error );
+					break;
+
+				case 2:
+					result = libevtx_file_get_record_by_index(
+					          file,
+					          0,
+					          &record,
+					          &error );
+					break;
+
+				case 3:
+					result = libevtx_file_get_recovered_record(
+					          file,
+					          0,
+					          &record,
+					          &error );
+					break;
+
+				default:
+					result = libevtx_file_get_recovered_record_by_index(
+					          file,
+					          0,
+					          &record,
+					          &error );
+					break;
+			}
+			triggered             = ( *attempts_before_fail == -1 );
+			*attempts_before_fail = -1;
+
+			/* Some allocation failures are tolerated
+			 */
+			if( result != 1 )
+			{
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "triggered",
+				 triggered,
+				 1 );
+
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				EVTX_TEST_ASSERT_IS_NULL(
+				 "record",
+				 record );
+
+				EVTX_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+			if( record != NULL )
+			{
+				result = libevtx_record_free(
+				          &record,
+				          &error );
+
+				EVTX_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+			}
+			result = libevtx_file_free(
+			          &file,
+			          &error );
+
+			EVTX_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			EVTX_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+		while( triggered != 0 );
+	}
+	result = evtx_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	*attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( record != NULL )
+	{
+		libevtx_record_free(
+		 &record,
+		 NULL );
+	}
+	if( file != NULL )
+	{
+		libevtx_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the file functions with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_memory_failures(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	uint8_t *file_data       = NULL;
+	size_t file_size         = 4096 + 65536;
+	int result               = 0;
+
+	file_data = (uint8_t *) memory_allocate(
+	                         file_size );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_data",
+	 file_data );
+
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          0,
+	          1,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_data_build_chunk(
+	          &( file_data[ 4096 ] ),
+	          1,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_file_memory_failure(
+	          file_data,
+	          file_size,
+	          5,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_file_memory_failure(
+	          file_data,
+	          file_size,
+	          5,
+	          &evtx_test_realloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_file_memory_failure(
+	          file_data,
+	          file_size,
+	          5,
+	          &evtx_test_memset_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* A chunk outside the number of chunks in the header only contains recovered records
+	 */
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          0,
+	          0,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_file_memory_failure(
+	          file_data,
+	          file_size,
+	          1,
+	          &evtx_test_malloc_attempts_before_fail );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 file_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+/* Tests the file functions with a file IO handle that fails
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_failing_file_io_handle(
+     void )
+{
+	evtx_test_failing_io_handle_t failing_io_handle;
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libevtx_file_t *file             = NULL;
+	uint8_t *file_data               = NULL;
+	size_t file_size                 = 4096 + 65536;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	file_data = (uint8_t *) memory_allocate(
+	                         file_size );
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "file_data",
+	 file_data );
+
+	result = evtx_test_data_build_file_header(
+	          file_data,
+	          0,
+	          0,
+	          1,
+	          0,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = evtx_test_data_build_chunk(
+	          &( file_data[ 4096 ] ),
+	          0,
+	          NULL,
+	          NULL,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_set(
+	 &failing_io_handle,
+	 0,
+	 sizeof( evtx_test_failing_io_handle_t ) );
+
+	failing_io_handle.data      = file_data;
+	failing_io_handle.data_size = file_size;
+
+	result = evtx_test_failing_file_io_handle_initialize(
+	          &file_io_handle,
+	          &failing_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test 0 fails to open, test 1 fails to determine if open and test 2 fails to retrieve the size
+	 */
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		failing_io_handle.fail_open     = ( test_number == 0 );
+		failing_io_handle.fail_is_open  = ( test_number == 1 );
+		failing_io_handle.fail_get_size = ( test_number == 2 );
+
+		result = libevtx_file_open_file_io_handle(
+		          file,
+		          file_io_handle,
+		          LIBEVTX_OPEN_READ,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	failing_io_handle.fail_get_size = 0;
+
+	/* Test close and free where the close function fails
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		failing_io_handle.fail_close = 0;
+		failing_io_handle.is_open    = 0;
+
+		result = libevtx_file_open_file_io_handle(
+		          file,
+		          file_io_handle,
+		          LIBEVTX_OPEN_READ,
+		          &error );
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* Let the file manage closing the file IO handle
+		 */
+		( (libevtx_internal_file_t *) file )->file_io_handle_opened_in_library = 1;
+
+		failing_io_handle.fail_close = 1;
+
+		if( test_number == 0 )
+		{
+			result = libevtx_file_close(
+			          file,
+			          &error );
+		}
+		else
+		{
+			result = libevtx_file_free(
+			          &file,
+			          &error );
+		}
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	EVTX_TEST_ASSERT_IS_NULL(
+	 "file",
+	 file );
+
+	failing_io_handle.fail_close = 0;
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	/* Test close where clearing the IO handle fails
+	 */
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libevtx_file_open_file_io_handle(
+	          file,
+	          file_io_handle,
+	          LIBEVTX_OPEN_READ,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	evtx_test_memset_attempts_before_fail = 0;
+
+	result = libevtx_file_close(
+	          file,
+	          &error );
+
+	if( evtx_test_memset_attempts_before_fail != -1 )
+	{
+		evtx_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libevtx_file_free(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 file_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	failing_io_handle.fail_close = 0;
+
+	if( file != NULL )
+	{
+		libevtx_file_free(
+		 &file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( file_data != NULL )
+	{
+		memory_free(
+		 file_data );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+/* Tests libevtx_file_open and libevtx_check_file_signature of a missing file with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_file_open_missing_memory_failure(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	libevtx_file_t *file     = NULL;
+	int result               = 0;
+	int test_number          = 0;
+	int triggered            = 0;
+
+	result = libevtx_file_initialize(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	do
+	{
+		evtx_test_malloc_attempts_before_fail = test_number++;
+
+		result = libevtx_file_open(
+		          file,
+		          "evtx_test_missing_file",
+		          LIBEVTX_OPEN_READ,
+		          &error );
+
+		triggered                             = ( evtx_test_malloc_attempts_before_fail == -1 );
+		evtx_test_malloc_attempts_before_fail = -1;
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	while( triggered != 0 );
+
+	test_number = 0;
+
+	do
+	{
+		evtx_test_malloc_attempts_before_fail = test_number++;
+
+		result = libevtx_check_file_signature(
+		          "evtx_test_missing_file",
+		          &error );
+
+		triggered                             = ( evtx_test_malloc_attempts_before_fail == -1 );
+		evtx_test_malloc_attempts_before_fail = -1;
+
+		EVTX_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		EVTX_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	while( triggered != 0 );
+
+	result = libevtx_file_free(
+	          &file,
+	          &error );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	evtx_test_malloc_attempts_before_fail = -1;
+
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file != NULL )
+	{
+		libevtx_file_free(
+		 &file,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+#endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3285,6 +4215,30 @@ int main(
 	EVTX_TEST_RUN(
 	 "libevtx_file_free",
 	 evtx_test_file_free );
+
+#if defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT )
+
+	EVTX_TEST_RUN(
+	 "libevtx_file_open_read",
+	 evtx_test_file_open_read_values_already_set );
+
+	EVTX_TEST_RUN(
+	 "libevtx_file_failing_file_io_handle",
+	 evtx_test_file_failing_file_io_handle );
+
+#if defined( HAVE_EVTX_TEST_MEMORY )
+
+	EVTX_TEST_RUN(
+	 "libevtx_file_memory_failures",
+	 evtx_test_file_memory_failures );
+
+	EVTX_TEST_RUN(
+	 "libevtx_file_open_missing_memory_failure",
+	 evtx_test_file_open_missing_memory_failure );
+
+#endif /* defined( HAVE_EVTX_TEST_MEMORY ) */
+
+#endif /* defined( __GNUC__ ) && !defined( LIBEVTX_DLL_IMPORT ) */
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )

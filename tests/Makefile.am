@@ -243,6 +243,8 @@ evtx_test_record_values_SOURCES = \
 	evtx_test_unused.h
 
 evtx_test_record_values_LDADD = \
+	@LIBFWEVT_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libevtx/libevtx.la \
 	@LIBCERROR_LIBADD@
 

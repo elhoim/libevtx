@@ -298,6 +298,101 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the print functions with limits on the line length
+ * Returns 1 if successful or 0 if not
+ */
+int evtx_test_tools_getopt_print_limits(
+     void )
+{
+	evtxtools_option_t options[ 3 ] = {
+		{ 0, "first_positional_argument_with_a_long_name", "first" },
+		{ 0, "second_positional_argument_with_a_long_name", "second" },
+		{ 0, "third_positional_argument_with_a_long_name", "third" }
+	};
+	char output[ 1024 ];
+
+	FILE *stream      = NULL;
+	size_t read_count = 0;
+
+	stream = tmpfile();
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	evtxtools_getopt_wrapped_fprint(
+	 stream,
+	 0,
+	 0,
+	 "",
+	 "text",
+	 4 );
+
+	evtxtools_getopt_wrapped_fprint(
+	 stream,
+	 80,
+	 -1,
+	 "",
+	 "text",
+	 4 );
+
+	evtxtools_getopt_wrapped_fprint(
+	 stream,
+	 80,
+	 80,
+	 "",
+	 "text",
+	 4 );
+
+	EVTX_TEST_ASSERT_EQUAL_INT(
+	 "stream offset",
+	 (int) ftell(
+	        stream ),
+	 0 );
+
+	/* Test positional arguments with names that exceed the line length
+	 */
+	evtxtools_getopt_usage_fprint(
+	 stream,
+	 "evtxtest",
+	 "description",
+	 options,
+	 3 );
+
+	rewind(
+	 stream );
+
+	read_count = fread(
+	              output,
+	              1,
+	              1023,
+	              stream );
+
+	output[ read_count ] = 0;
+
+	EVTX_TEST_ASSERT_IS_NOT_NULL(
+	 "third argument",
+	 narrow_string_search_string(
+	  output,
+	  "third_positional_argument_with_a_long_name",
+	  read_count ) );
+
+	fclose(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		fclose(
+		 stream );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -324,6 +419,10 @@ int main(
 	EVTX_TEST_RUN(
 	 "evtxtools_getopt_get_options_string",
 	 evtx_test_tools_getopt_get_options_string );
+
+	EVTX_TEST_RUN(
+	 "getopt_print_limits",
+	 evtx_test_tools_getopt_print_limits );
 
 	return( EXIT_SUCCESS );
 
